@@ -1,4 +1,4 @@
-function [TLoverall,h] = viz_quad_surf(surfhelp,cortexdata,cmap,clipvals)
+function [TLoverall,h] = viz_quad_surf(surfhelp,cortexdata,cmap,clipvals,TLparent)
 
 if ~exist('cmap','var') || isempty(cmap)
     cmap = parula(100) ; 
@@ -8,10 +8,19 @@ if ~exist('clipvals','var') || isempty(clipvals)
     clipvals = [ min(cortexdata) max(cortexdata) ] ; 
 end
 
+if ~exist('TLparent','var')
+    TLparent = '' ; 
+end
+
 viewangles = [-90 90 90 -90 ] ; 
 viewhemis = {'lh' 'rh' 'lh' 'rh'} ; 
 
-TLoverall = tiledlayout(10,10,'TileSpacing','tight') ; 
+TLoverall_opts = {10,10,'TileSpacing','tight'} ; 
+if ~isempty(TLparent)
+    TLoverall_opts = {TLparent,10,10,'TileSpacing','tight'} ;
+end
+
+TLoverall = tiledlayout(TLoverall_opts{:}) ; 
 nt = nexttile(TLoverall) ; 
 nt.Visible = "off" ;
 
