@@ -76,9 +76,19 @@ if ~exist('cmap','var') || isempty(cmap)
     cmap = parula(100) ; 
 end
 ncolorbin = size(cmap,1) ; 
+ncmap = size(cmap,3) ; 
+if  ncmap > 2
+    error('can only do max 2 colormaps')
+end
+if ncmap==2
+    warning('two colormaps detected, will do pos/neg clipping')
+end
 
 getfinite = @(x_) x_(isfinite(x_)) ; 
 if ~exist('clipvals','var') || isempty(clipvals)
+    if ncmap==2
+        error('need clip vals if you doing two colormaps')
+    end
     clipvals = [ min(getfinite(data(datainds)),[],'omitnan') ...
         max(getfinite(data(datainds)),[],'omitnan') ] ; 
 end
@@ -91,28 +101,67 @@ if ~isfinite(clipvals)
     error('need finite clip vals')
 end
 
-%% plot eet
+%% setup color inds
 
 % initialize 
-plotdata = nan(size(surfhelp.(hemi).surf.vertices,1),1) ; 
+plotdata = nan(size(surfhelp.(hemi).surf.vertices,1),ncmap) ; 
 
-% since the builtin clip function is only in ver matlab versions
-% this'll do
-clip = @(x_,low,upp) max(min(x_,upp,'includenan'),low,'includenan') ; 
+coloredges = zeros(ncolorbin+1,ncmap) ; 
+colorinds = zeros(length(plotdata),ncmap) ; 
+cmap_tmp = [] ; 
 
-% potentially clip the data
-plotdata(plotinds) = clip(data(datainds),clipvals(1),clipvals(2)) ; 
+for idx = 1:ncmap
 
-% grab the non nan data -- there might be nan even in the input data
-coloredges = linspace(clipvals(1),clipvals(2)+eps,ncolorbin+1) ; 
-colorinds = discretize(plotdata,coloredges) ; 
+    if idx == 2
+        cv = fliplr(-clipvals) ; 
+    else
+        cv = clipvals ; 
+    end
 
-% make the inds 0
-colorinds(isnan(colorinds)) = 0 ;
-% and now shift the colormap 'up' 1, to account for 0's
-colorinds = colorinds+1 ; 
+    % potentially clip the data
+    plotdata(plotinds,idx) = clipwinf(data(datainds),cv(1),cv(2)) ; 
+    
+    % grab the non nan data -- there might be nan even in the input data
+    % and find edges and then bin 
+    nedges = ncolorbin+1 ; 
+    coloredges(:,idx) = linspace(cv(1),cv(2)+eps,nedges) ; 
+    colorinds(:,idx) = discretize(plotdata(plotinds,idx),sort(coloredges(:,idx))) ; 
 
-% plot the surface
+    % % make the inds 0
+    % colorinds(isnan(plotdata)) = 0 ;
+    % % and now shift the colormap 'up' 1, to account for 0's
+    % colorinds = colorinds+1 ; 
+    
+    % now account for index of colormap
+    colorinds(:,idx) = colorinds(:,idx) + ( (idx-1)*ncolorbin )  ; 
+
+    % separate out the nan's and the inf's 
+    colorinds(isnan(plotdata(plotinds,idx)),idx) = -1 ;
+    colorinds(isinf(plotdata(plotinds,idx)),idx) = 0 ;
+
+    % stack the colormap
+    cmap_tmp = [ cmap_tmp ; cmap(:,:,idx) ] ; %#ok<AGROW>
+
+end
+
+% if we had multiple colormaps, select the column we getting the color from
+if ncmap>1
+    pick_clip = isfinite(data(datainds)) & (data(datainds)<0) ; % less than zero
+    pick_clip = single(pick_clip)+1; % make inds
+    % new colorinds
+    colorinds = arrayfun(@(i_) colorinds(i_,pick_clip(i_)), 1:length(pick_clip)) ; 
+end
+
+% unroll the colorinds
+colorinds = colorinds(:) ; 
+% make stacked cmap_tmp the cmap
+cmap = cmap_tmp ; 
+
+% and now shift the colormap 'up' 2, to account for -1, and 0's
+colorinds = colorinds+2 ; 
+
+%% plot the surface
+
 hold off
 h = patch('faces',surfhelp.(hemi).surf.faces,...
                 'vertices', surfhelp.(hemi).surf.vertices, ...
@@ -122,8 +171,8 @@ h = patch('faces',surfhelp.(hemi).surf.faces,...
 
 % do direct color mapping
 h.CDataMapping = "direct" ; 
-cmap = [0.5 0.5 0.5 ; cmap ] ; 
-colormap(cmap)
+cmap = [0.5 0.5 0.5 ; 0.8 0.8 0.8; cmap ] ; 
+colormap(gca,cmap)
 
 % make the surface look cool
 view(gca,3)
@@ -133,3 +182,17 @@ view(viewangle(1),viewangle(2))
 material dull
 camlight headlight
 lighting gouraud
+
+end 
+
+% clip = @(x_,low,upp) max(min(x_,upp,'includenan'),low,'includenan') ; 
+function out = clipwinf(x_,low,upp)
+
+pos_inf = x_ == inf ; 
+neg_inf = x_ == -inf ;
+
+out = max(min(x_,upp,'includenan'),low,'includenan') ; 
+out(pos_inf) = inf ; 
+out(neg_inf) = -inf ; 
+
+end

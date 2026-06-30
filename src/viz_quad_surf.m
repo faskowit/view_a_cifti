@@ -37,12 +37,37 @@ for idx = 1:4
  
 end
 
-nt = nexttile(TLoverall,[2 1]) ; nt.Visible = 'off' ;
-nt = nexttile(TLoverall,[6 1 ]); nt.Visible = 'off' ;
-cb = colorbar(nt) ;
-cb.Location = "east" ; 
-cb.AxisLocation = 'out' ; 
-
-colormap(nt,cmap)
-clim(double([clipvals(1) clipvals(2)]))
 set(gcf,'Color','w')
+
+if size(cmap,3)==1
+
+    nt = nexttile(TLoverall,[2 1]) ; nt.Visible = 'off' ;
+    nt = nexttile(TLoverall,[6 1 ]); nt.Visible = 'off' ;
+    cb = colorbar(nt) ;
+    cb.Location = "east" ; 
+    cb.AxisLocation = 'out' ;
+
+    colormap(nt,cmap)
+    clim(double([clipvals(1) clipvals(2)]))
+else
+
+    nt = nexttile(TLoverall,[1 1]) ; nt.Visible = 'off' ;
+    nt = nexttile(TLoverall,[4 1 ]); nt.Visible = 'off' ;
+    cb = colorbar(nt) ;
+    cb.Location = "east" ; 
+    cb.AxisLocation = 'out' ;
+
+    colormap(nt,cmap(:,:,1))
+    clim(double([clipvals(1) clipvals(2)]))
+
+    nt = nexttile(TLoverall,[4 1 ]); nt.Visible = 'off' ;
+    cb = colorbar(nt) ;
+    cb.Location = "east" ; 
+    cb.AxisLocation = 'out' ;
+
+    colormap(nt,cmap(:,:,2))
+    clim(double(-[clipvals(2) clipvals(1)]))
+
+end
+
+% TLoverall.Padding = 'tight' ; 
