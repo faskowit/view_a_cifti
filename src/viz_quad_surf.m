@@ -48,7 +48,9 @@ if size(cmap,3)==1
     cb.AxisLocation = 'out' ;
 
     colormap(nt,cmap)
-    clim(double([clipvals(1) clipvals(2)]))
+    if clipvals(1)~=clipvals(2)
+        clim(double([clipvals(1) clipvals(2)]))
+    end
 else
 
     nt = nexttile(TLoverall,[1 1]) ; nt.Visible = 'off' ;
